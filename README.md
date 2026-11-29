@@ -18,8 +18,6 @@ The [system architecture in Figma](https://www.figma.com/design/TlqNS7H8eS6y3poi
 
 For frontend design and backend service details, read the [frontend README](Frontend/README.md) and [backend README](Backend/README.md).
 
-The [backend LLD in Figma](https://www.figma.com/design/TlqNS7H8eS6y3poiiImCV9/JobKaki-Diagrams?node-id=661-170) provides the detailed service-level design.
-
 ## Clickable Prototypes
 
 Explore the [clickable prototypes in Figma](https://www.figma.com/design/TlqNS7H8eS6y3poiiImCV9/Java-System-Architecture?node-id=65-1683&p=f&m=draw) to walk through the planned user journeys and screen interactions.
