@@ -1,5 +1,11 @@
 # JobKaki Backend
 
+## LLD
+
+![JobKaki backend low-level design](docs/images/backend-lld.png)
+
+[View the LLD in Figma](https://www.figma.com/design/TlqNS7H8eS6y3poiiImCV9/JobKaki-Diagrams?node-id=661-170)
+
 ## Service Responsibilities
 
 | Service                        | Default port | Responsibility                                                                                  |
