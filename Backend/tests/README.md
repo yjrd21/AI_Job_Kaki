@@ -17,27 +17,58 @@ flowchart TD
     Environment --> SUT["System Under Test: selected real JobKaki services"]
 ```
 
-| Filename / folder | Responsibility |
+| Folder | Responsibility |
 | --- | --- |
-| `scripts/unit/` | Application unit test scripts; initially empty. |
-| `scripts/integration/` | Application integration test scripts; initially empty. |
-| `scripts/harness/ConcurrentActionsTest.java` | Verify concurrent action coordination, result collection, failures, and polling behavior. |
-| `scripts/harness/ServiceProcessTest.java` | Verify servlet/reactive child-process startup, logs, shutdown, and startup failure cleanup. |
-| `scripts/harness/StubAiProviderTest.java` | Verify scripted responses, response gates, HTTP routing, and stub failures. |
-| `scripts/harness/HarnessServicesIT.java` | Check real service wiring, configuration, discovery, authentication, and gateway routes. Requires Docker, packaged service JARs, and `-Dharness.services=true`. |
+| `scripts/` | Test cases for application units, integrations, and the harness itself. |
 | `drivers/` | Reusable calls into the system under test; initially empty. |
-| `stubs/StubHttpService.java` | Serve configured HTTP responses and capture incoming requests. |
-| `stubs/StubAiProvider.java` | Script AI responses and errors, count calls, and pause responses with gates. |
-| `input/` | Test data files, copied onto the test classpath by Maven; initially empty. |
+| `stubs/` | Controlled dependency responses, errors, request capture, and response gates. |
+| `input/` | Test data files copied onto the test classpath; initially empty. |
 | `validators/` | Shared assertions, including checks across shared state; initially empty. |
-| `reporting/` | Code for collecting diagnostic evidence; initially empty. Generated output belongs under `target/`. |
-| `environment/TestEnvironment.java` | Launch services individually or together through `startAll(ServiceJars)`; wire dependencies and clean up afterward. |
-| `environment/ServiceJars.java` | Locate and validate the six packaged service JARs. |
-| `environment/ServiceProcess.java` | Launch a service JVM, detect startup, capture logs, and stop or kill it. |
-| `environment/TestIdentityProvider.java` | Start an isolated Keycloak realm with a test user and obtain signed tokens. |
-| `environment/ConcurrentActions.java` | Coordinate a shared start for actions and collect their results in input order. |
-| `environment/Await.java` | Wait for an observable condition within a deadline; does not establish execution order. |
-| `pom.xml` | Configure test dependencies and execution. Surefire runs `*Test` classes; Failsafe runs `*IT` classes. |
-| `target/` | Generated test reports and service logs, ignored by Git. Maven `clean` removes this folder. |
+| `reporting/` | Code for collecting diagnostic evidence; initially empty. |
+| `environment/` | Service builds, startup, configuration, dependencies, execution controls, and cleanup. |
+| `target/` | Generated reports and service logs, ignored by Git and removed by Maven `clean`. |
 
 The System Under Test is the application code outside this folder, selected according to each test's scope.
+
+## Run / Instructions
+
+Run the following commands from the repository root (`jobKaki`). Maven and Java 20 must be installed. On macOS, select Java 20 and check Maven's Java version:
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 20)
+mvn -version
+```
+
+### Harness tests
+
+Run the harness tests without Docker or application services. The two real-service checks are skipped:
+
+```sh
+mvn -f Backend/tests/pom.xml clean verify
+```
+
+### Full-service checks
+
+Start Docker Desktop, then run:
+
+```sh
+mvn -f Backend/tests/pom.xml clean verify -Dharness.services=true
+```
+
+This runs the harness tests, clean-builds all six services from current source, and then runs the real-service checks. A failed service build stops execution before service checks start. Services and test containers are started and cleaned up by the harness; manual packaging and service startup are unnecessary.
+
+### Reports and cleanup
+
+Results are written under `Backend/tests/target/`:
+
+| Folder | Contents |
+| --- | --- |
+| `surefire-reports/` | Harness test results. |
+| `failsafe-reports/` | Real-service check results, including skipped checks. |
+| `harness-logs/` | Service logs from real-service checks. |
+
+The `clean` in the commands above deletes previous harness output before each run. To delete generated harness output without running tests:
+
+```sh
+mvn -f Backend/tests/pom.xml clean
+```

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import tools.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Opt-in wiring check: requires Docker and all six packaged service JARs. */
+/** Opt-in wiring check: Maven rebuilds all service JARs before this phase; requires Docker. */
 @EnabledIfSystemProperty(named = "harness.services", matches = "true")
 class HarnessServicesIT {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
