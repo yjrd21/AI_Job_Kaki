@@ -5,8 +5,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { transferableAbortController } from "node:util";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "../../../../src/app/App";
 import { createAppRouter } from "../../../../src/adapters/views/routes";
 import { AuthSessionProvider } from "../../../../src/infrastructure/providers/AuthSessionProvider";
@@ -68,6 +69,25 @@ async function showRoute(
 }
 
 describe("application routes after moving the frontend", () => {
+  beforeAll(() => {
+    // Node's Request requires Node's AbortSignal, not jsdom's implementation.
+    const controller = transferableAbortController();
+    vi.stubGlobal("AbortController", controller.constructor);
+    vi.stubGlobal("AbortSignal", controller.signal.constructor);
+  });
+
+  afterAll(() => vi.unstubAllGlobals());
+
+  it("uses an abort signal compatible with Request", () => {
+    const controller = new AbortController();
+    const request = new Request("http://localhost/", {
+      signal: controller.signal,
+    });
+
+    controller.abort();
+    expect(request.signal.aborted).toBe(true);
+  });
+
   it("redirects signed-out users to login and delegates the login button", async () => {
     const { session, repositories, router } = await showRoute("/dashboard", {
       ...signedIn,
