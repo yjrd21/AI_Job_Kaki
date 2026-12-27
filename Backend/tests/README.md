@@ -30,6 +30,8 @@ flowchart TD
 
 The System Under Test is the application code outside this folder, selected according to each test's scope.
 
+Full-service checks use an isolated native Config Server repository generated under the run's log directory. It contains only a shared test marker; service settings are supplied by the harness. These checks do not require GitHub credentials or duplicate production configuration. Private Git repository access is verified separately.
+
 ## Run / Instructions
 
 Run the following commands from the repository root (`jobKaki`). Maven and Java 20 must be installed. On macOS, select Java 20 and check Maven's Java version:

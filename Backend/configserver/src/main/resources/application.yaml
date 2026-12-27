@@ -1,13 +1,17 @@
 spring:
   application:
     name: config-server
-  profiles:
-    active: native
+  config:
+    import:
+      - optional:file:./.env[.properties]
   cloud:
     config:
       server:
-        native:
-          search-locations: classpath:/config
+        git:
+          uri: ${CONFIG_REPO_URI:https://github.com/yjrd21/jobkaki_config.git}
+          default-label: ${CONFIG_REPO_LABEL:main}
+          username: ${CONFIG_REPO_USERNAME:yjrd21}
+          password: ${CONFIG_REPO_TOKEN:}
 
 server:
   port: 8888

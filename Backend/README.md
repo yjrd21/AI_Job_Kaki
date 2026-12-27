@@ -14,8 +14,8 @@
 | User Service (`userservice`)   | 8081         | Manage local users, onboarding state, candidate profiles, and original CV files                 |
 | Job Service (`jobservice`)     | 8082         | Own submissions and statuses; assemble candidate/CV snapshots and publish analysis requests     |
 | AI Service (`aiservice`)       | 8083         | Resolve job content, call the provider, validate results, and serve saved evaluations           |
-| Config Server (`configserver`) | 8888         | Serve configuration from its `classpath:/config` native repository                              |
-| Eureka (`eureka`)              | 8761         | Register application services for gateway discovery                                             |
+| Config Server (`configserver`) | 8888         | Serve application configuration from an external private Git repository         |
+| Eureka (`eureka`)              | 8761         | Register application services for gateway discovery   |
 
 ## Data Ownership
 
@@ -64,7 +64,7 @@ Open a separate terminal for each service and run the following command from its
 ./mvnw spring-boot:run
 ```
 
-Start Config Server and Eureka first. Once both are ready, start the gateway and application services.
+Start Config Server first, then Eureka, and once both are ready, start the gateway and remaining microservices together.
 
 ### 3. Start the frontend
 

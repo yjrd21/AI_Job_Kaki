@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -162,6 +163,7 @@ public final class TestEnvironment implements AutoCloseable {
 
     /** Start before application services to enable real discovery for those instances. */
     public ServiceProcess startEureka(Path jar, Map<String, String> overrides) throws Exception {
+        requireRunning(configServer, "Config Server");
         requireNotRunning(eureka, "Eureka");
         eureka = null;
         var properties = new HashMap<String, String>();
@@ -188,7 +190,13 @@ public final class TestEnvironment implements AutoCloseable {
         var properties = new HashMap<String, String>();
         properties.put("spring.application.name", "config-server");
         properties.put("spring.profiles.active", "native");
-        properties.put("spring.cloud.config.server.native.search-locations", "classpath:/config");
+        // The harness supplies service settings explicitly; a marker verifies remote imports
+        // without copying production YAML or requiring private repository credentials.
+        Path configDirectory = Files.createDirectories(logDirectory.resolve("config"));
+        Files.writeString(configDirectory.resolve("application.properties"),
+                "harness.config-source=isolated-test-fixture\n");
+        properties.put("spring.cloud.config.server.native.search-locations",
+                configDirectory.toAbsolutePath().toUri().toString());
         properties.putAll(overrides);
         configServer = launch("config", jar, properties);
         awaitHttp(configServer, "/job-service/default");
@@ -228,8 +236,8 @@ public final class TestEnvironment implements AutoCloseable {
 
     /** Starts all six services in dependency order. The enclosing environment owns cleanup. */
     public ServiceStack startAll(ServiceJars jars) throws Exception {
-        var registry = startEureka(jars.eureka(), Map.of());
         var config = startConfigServer(jars.configServer(), Map.of());
+        var registry = startEureka(jars.eureka(), Map.of());
         var user = startUserService(jars.userService(), Map.of());
         var job = startJobService(jars.jobService(), Map.of());
         var worker = startAiService(jars.aiService(), Map.of());
@@ -317,7 +325,7 @@ public final class TestEnvironment implements AutoCloseable {
     private ServiceProcess launch(String name, Path jar, Map<String, String> properties) throws Exception {
         ensureOpen();
         var settings = new HashMap<String, String>();
-        if (configServer != null && !name.equals("eureka")) {
+        if (configServer != null) {
             requireRunning(configServer, "Config Server");
             settings.put("spring.cloud.config.enabled", "true");
             settings.put("spring.config.import", "configserver:" + configServer.baseUri());
