@@ -1,0 +1,141 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  service-tests:
+    name: Backend service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    services:
+      postgres:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_DB: jobkaki_tests
+          POSTGRES_USER: integration
+          POSTGRES_PASSWORD: integration
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U integration -d jobkaki_tests"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mongo:
+        image: mongo:9.0.9
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4.4.2-management
+        env:
+          RABBITMQ_DEFAULT_USER: integration
+          RABBITMQ_DEFAULT_PASS: integration
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java 20
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '20'
+          cache: maven
+          cache-dependency-path: 'Backend/**/pom.xml'
+      - name: Run all six service test suites
+        shell: bash
+        run: |
+          mkdir -p Backend/tests/target
+          sh Backend/tests/environment/test-services.sh Backend 2>&1 | tee Backend/tests/target/service-tests.log
+      - name: Upload service test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-service-test-results
+          path: |
+            Backend/*/target/surefire-reports/
+            Backend/*/target/failsafe-reports/
+            Backend/tests/target/service-tests.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  harness:
+    name: Harness and full-service checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java 20
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '20'
+          cache: maven
+          cache-dependency-path: 'Backend/**/pom.xml'
+      - name: Check Docker is available
+        run: docker info
+      - name: Run harness and both real-service checks
+        run: mvn --batch-mode --no-transfer-progress -f Backend/tests/pom.xml clean verify -Dharness.services=true
+      - name: Upload harness reports and service logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: harness-test-results
+          path: |
+            Backend/tests/target/surefire-reports/
+            Backend/tests/target/failsafe-reports/
+            Backend/tests/target/harness-logs/
+          if-no-files-found: warn
+          retention-days: 7
+
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run all frontend tests
+        run: npm test -- --maxWorkers=2 --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+      - name: Upload frontend test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-test-results
+          path: Frontend/test-results/
+          if-no-files-found: warn
+          retention-days: 7

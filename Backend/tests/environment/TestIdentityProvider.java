@@ -41,7 +41,7 @@ public final class TestIdentityProvider implements AutoCloseable {
     }
 
     public static TestIdentityProvider start() {
-        var container = new GenericContainer<>(DockerImageName.parse("quay.io/keycloak/keycloak:26.8.3"))
+        var container = new GenericContainer<>(DockerImageName.parse("quay.io/keycloak/keycloak:26.8.4"))
                 .withExposedPorts(8080)
                 .withCopyToContainer(Transferable.of(REALM_JSON), "/opt/keycloak/data/import/jobkaki-tests-realm.json")
                 .withCommand("start-dev", "--import-realm", "--hostname-strict=false")

@@ -6,6 +6,7 @@ Frontend/.vite/
 
 # Test coverage
 Frontend/coverage/
+Frontend/test-results/
 
 # Local environment files
 Frontend/.env

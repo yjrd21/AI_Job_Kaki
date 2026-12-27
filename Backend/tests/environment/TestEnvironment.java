@@ -49,12 +49,12 @@ public final class TestEnvironment implements AutoCloseable {
     public static TestEnvironment start(Path logDirectory) throws Exception {
         var environment = new TestEnvironment(logDirectory);
         try {
-            environment.mongo = environment.own(new GenericContainer<>(DockerImageName.parse("mongo:8.0"))
+            environment.mongo = environment.own(new GenericContainer<>(DockerImageName.parse("mongo:9.0.9"))
                     .withExposedPorts(27017)
                     .waitingFor(Wait.forLogMessage(".*Waiting for connections.*", 1))
                     .withStartupTimeout(Duration.ofMinutes(2)));
             environment.mongo.start();
-            environment.rabbit = environment.own(new GenericContainer<>(DockerImageName.parse("rabbitmq:4.1-management"))
+            environment.rabbit = environment.own(new GenericContainer<>(DockerImageName.parse("rabbitmq:4.4.2-management"))
                     .withEnv("RABBITMQ_DEFAULT_USER", "integration")
                     .withEnv("RABBITMQ_DEFAULT_PASS", "integration")
                     .withExposedPorts(5672, 15672)
@@ -138,7 +138,7 @@ public final class TestEnvironment implements AutoCloseable {
     public ServiceProcess startUserService(Path jar, Map<String, String> overrides) throws Exception {
         ensureOpen();
         if (postgres == null) {
-            var container = own(new GenericContainer<>(DockerImageName.parse("postgres:17-alpine"))
+            var container = own(new GenericContainer<>(DockerImageName.parse("postgres:19.0-alpine"))
                     .withEnv("POSTGRES_DB", namespace + "_users")
                     .withEnv("POSTGRES_USER", "integration")
                     .withEnv("POSTGRES_PASSWORD", "integration")

@@ -1,6 +1,6 @@
 # Test harness
 
-A test harness was created to support concurrency and async testing across all six JobKaki services. CI/CD and Service Virtualization are excluded for now. Application concurrency scenarios have not been added yet.
+A test harness was created to support concurrency and async testing across all six JobKaki services. GitHub Actions runs the test suites on pushes and pull requests. Deployment and Service Virtualization are excluded for now. Application concurrency scenarios have not been added yet.
 
 ```mermaid
 flowchart TD
